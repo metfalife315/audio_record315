@@ -753,6 +753,7 @@
 
             for (let i = 21; i <= 30; i++) {
                 if (audioBlobs[i]) {
+                    // WAV 형식으로 저장 (편집 소프트웨어 호환성)
                     const fileName = `Row${i}_AudioFile.wav`;
                     zip.file(fileName, audioBlobs[i]);
                     hasAudioFiles = true;
@@ -762,20 +763,45 @@
             if (hasAudioFiles) {
                 try {
                     const zipBlob = await zip.generateAsync({ type: 'blob' });
-                    const link = document.createElement('a');
-                    const url = URL.createObjectURL(zipBlob);
-                    link.setAttribute('href', url);
-                    link.setAttribute('download', 'page3_audio_files.zip');
-                    link.style.visibility = 'hidden';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
+                    
+                    // Safari 호환성을 위한 다운로드 방법
+                    if (/iPad|iPhone|iPod/.test(navigator.userAgent) || /Safari/.test(navigator.userAgent)) {
+                        // Safari 전용 다운로드 방법
+                        const url = URL.createObjectURL(zipBlob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'page3_audio_files.zip';
+                        link.style.display = 'none';
+                        
+                        // Safari에서 강제로 다운로드 트리거
+                        document.body.appendChild(link);
+                        link.click();
+                        
+                        // 메모리 정리
+                        setTimeout(() => {
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                        }, 100);
+                        
+                        alert('Safari에서 다운로드가 시작되었습니다. 다운로드 폴더를 확인해주세요.');
+                    } else {
+                        // 일반 브라우저용 다운로드
+                        const link = document.createElement('a');
+                        const url = URL.createObjectURL(zipBlob);
+                        link.setAttribute('href', url);
+                        link.setAttribute('download', 'page3_audio_files.zip');
+                        link.style.visibility = 'hidden';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    }
                 } catch (error) {
-                    console.error('ZIP file creation error:', error);
-                    alert('Error occurred while creating ZIP file.');
+                    console.error('ZIP 파일 생성 오류:', error);
+                    alert('ZIP 파일 생성 중 오류가 발생했습니다.');
                 }
             } else {
-                alert('No audio files to download. Please complete recording first.');
+                alert('다운로드할 녹음 파일이 없습니다. 먼저 녹음을 완료해주세요.');
             }
         }
 
